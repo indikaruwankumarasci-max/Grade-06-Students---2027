@@ -6,11 +6,11 @@
   <title>සිසුන් ඇතුලත් කිරීමේ පෝරමය</title>
   <style>
     @keyframes multiColorBg {
-      0%   { background-color: #004080; } /* තද නිල් */
-      25%  { background-color: #ff8080; } /* ලා රතු / පින්ක් */
-      50%  { background-color: #4b0082; } /* දම් පාට */
-      75%  { background-color: #008080; } /* තේ කොළ පාට */
-      100% { background-color: #004080; } /* නැවත තද නිල් */
+      0%   { background-color: #004080; }
+      25%  { background-color: #ff8080; }
+      50%  { background-color: #4b0082; }
+      75%  { background-color: #008080; }
+      100% { background-color: #004080; }
     }
 
     body {
@@ -107,7 +107,7 @@
     .wa-btn {
       display: inline-block;
       margin-top: 10px;
-      padding: 8px 15px;
+      padding: 10px 16px;
       background-color: #25D366;
       color: white;
       text-decoration: none;
@@ -138,27 +138,27 @@
         <option value="11 ශ්‍රේණිය">11 ශ්‍රේණිය</option>
       </select>
     </div>
-    
+
     <div class="form-group">
       <label>භාරකරුගේ නම:</label>
-      <input type="text" name="guardianName" required>
+      <input type="text" id="guardianName" name="guardianName" required>
     </div>
-    
+
     <div class="form-group">
       <label>ලිපිනය:</label>
-      <textarea name="address" rows="3" required></textarea>
+      <textarea id="address" name="address" rows="3" required></textarea>
     </div>
-    
+
     <div class="form-group">
       <label>පාසල:</label>
-      <input type="text" name="school" required>
+      <input type="text" id="school" name="school" required>
     </div>
-    
+
     <div class="form-group">
       <label>වට්ස්ඇප් දුරකථන අංකය (උදා: 0712345678):</label>
-      <input type="tel" id="whatsapp" name="whatsapp" placeholder="07XXXXXXXX" required>
+      <input type="tel" id="whatsapp" name="whatsapp" placeholder="0705351573" required>
     </div>
-    
+
     <button type="submit" id="submitBtn">ඇතුලත් කරන්න</button>
   </form>
 
@@ -167,12 +167,14 @@
 
 <script>
   const scriptURL = 'https://script.google.com/macros/s/AKfycbygdJ5lNRfsDE2ZD7ox_1FC6U0UMoRFqpaYcYPyfHGurnUcG45lHTqQjSpintLK4hbjiw/exec';
-  
+
+  // ඔබේ WhatsApp අංකය (94 + මුල් 0 නැති අංකය, උදා: 94712345678)
+  const adminWhatsApp = '947XXXXXXXX';
+
   const form = document.forms['studentForm'];
   const feedback = document.getElementById('feedback');
   const submitBtn = document.getElementById('submitBtn');
 
-  // පිටුව විවෘත කරන විටම කලින් තොරතුරු ඇතුලත් කර ඇත්දැයි පරීක්ෂා කිරීම
   if (localStorage.getItem('studentFormSubmitted_2027') === 'true') {
     disableFormAlreadySubmitted();
   }
@@ -189,7 +191,6 @@
   form.addEventListener('submit', e => {
     e.preventDefault();
 
-    // නැවතත් පරීක්ෂා කිරීම
     if (localStorage.getItem('studentFormSubmitted_2027') === 'true') {
       disableFormAlreadySubmitted();
       return;
@@ -198,38 +199,47 @@
     submitBtn.disabled = true;
     submitBtn.innerText = 'යවමින් පවතී...';
 
-    const studentName = document.getElementById('studentName').value;
+    const studentName = document.getElementById('studentName').value.trim();
     const grade = document.getElementById('grade').value;
-    
-    // දුරකථන අංකයේ හිස්තැන් සහ අනවශ්‍ය සලකුණු ඉවත් කර නිවැරදි ආකෘතියට සකස් කිරීම
-    let phoneNum = document.getElementById('whatsapp').value.replace(/\D/g, '');
-    if (phoneNum.startsWith('0')) {
-      phoneNum = '94' + phoneNum.substring(1);
-    }
+    const guardianName = document.getElementById('guardianName').value.trim();
+    const address = document.getElementById('address').value.trim();
+    const school = document.getElementById('school').value.trim();
+    const studentPhone = document.getElementById('whatsapp').value.trim();
 
-    fetch(scriptURL, { method: 'POST', body: new FormData(form)})
+    const message =
+`📌 *2027 නවක ශිෂ්‍ය ලියාපදිංචිය*
+• නම: ${studentName}
+• ශ්‍රේණිය: ${grade}
+• භාරකරු: ${guardianName}
+• පාසල: ${school}
+• ලිපිනය: ${address}
+• WhatsApp: ${studentPhone}`;
+
+    const whatsappURL = `https://wa.me/${adminWhatsApp}?text=${encodeURIComponent(message)}`;
+
+    fetch(scriptURL, { method: 'POST', body: new FormData(form) })
       .then(response => {
-        // සාර්ථකව දත්ත යැවූ බව බ්‍රව්සරයේ සටහන් කිරීම
+        if (!response.ok) {
+          throw new Error('Network response was not ok');
+        }
+
         localStorage.setItem('studentFormSubmitted_2027', 'true');
 
-        const message = `ආයුබෝවන් ${studentName},\nඔබගේ තොරතුරු (${grade}) සාර්ථකව පද්ධතියට ඇතුලත් විය.\nස්තූතියි!`;
-        const whatsappURL = `https://wa.me/${phoneNum}?text=${encodeURIComponent(message)}`;
-
         feedback.className = 'success';
-        feedback.innerHTML = `ඔබගේ තොරතුරු සාර්ථකව ඇතුලත් කරන ලදී!<br><a href="${whatsappURL}" target="_blank" class="wa-btn">WhatsApp පණිවිඩය යවන්න</a>`;
+        feedback.innerHTML =
+          `ඔබගේ තොරතුරු සාර්ථකව ඇතුලත් කරන ලදී!<br>` +
+          `<a href="${whatsappURL}" target="_blank" rel="noopener noreferrer" class="wa-btn">ගුරුතුමාගේ WhatsApp වෙත යවන්න</a>`;
         feedback.style.display = 'block';
 
-        // පෝරමය අක්‍රිය කිරීම
         const inputs = form.querySelectorAll('input, textarea, select, button');
         inputs.forEach(input => input.disabled = true);
         submitBtn.innerText = 'ඇතුලත් කර අවසන්';
 
-        // ස්වයංක්‍රීයව WhatsApp විවෘත කිරීමට උත්සාහ කිරීම
         setTimeout(() => {
-          window.open(whatsappURL, '_blank');
-        }, 1200);
+          window.open(whatsappURL, '_blank', 'noopener,noreferrer');
+        }, 1000);
       })
-      .catch(error => {
+      .catch(() => {
         feedback.className = 'error';
         feedback.innerText = 'යම් දෝෂයක් සිදු විය! කරුණාකර නැවත උත්සාහ කරන්න.';
         feedback.style.display = 'block';
