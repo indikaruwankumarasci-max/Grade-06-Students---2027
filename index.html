@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>සිසුන් ඇතුලත් කිරීමේ පෝරමය</title>
   <style>
-    /* වර්ණ කිහිපයක් අතර ස්වයංක්‍රීයව බිලින්ක් (Transition) වන Animation එක */
     @keyframes multiColorBg {
       0%   { background-color: #004080; } /* තද නිල් */
       25%  { background-color: #ff8080; } /* ලා රතු / පින්ක් */
@@ -38,6 +37,7 @@
       text-align: center;
       color: #333;
       margin-bottom: 20px;
+      font-size: 20px;
     }
 
     .form-group {
@@ -51,13 +51,14 @@
       color: #444;
     }
 
-    input, textarea {
+    input, textarea, select {
       width: 100%;
       padding: 10px;
       border: 1px solid #ccc;
       border-radius: 6px;
       box-sizing: border-box;
       font-size: 14px;
+      background-color: #fff;
     }
 
     button {
@@ -72,17 +73,23 @@
       cursor: pointer;
     }
 
-    button:hover {
+    button:hover:not(:disabled) {
       background-color: #218838;
+    }
+
+    button:disabled {
+      background-color: #6c757d;
+      cursor: not-allowed;
     }
 
     #feedback {
       margin-top: 15px;
-      padding: 10px;
+      padding: 12px;
       border-radius: 5px;
       display: none;
       text-align: center;
       font-weight: bold;
+      line-height: 1.5;
     }
 
     .success {
@@ -96,6 +103,17 @@
       color: #721c24;
       border: 1px solid #f5c6cb;
     }
+
+    .wa-btn {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 8px 15px;
+      background-color: #25D366;
+      color: white;
+      text-decoration: none;
+      border-radius: 5px;
+      font-weight: bold;
+    }
   </style>
 </head>
 <body>
@@ -106,6 +124,19 @@
     <div class="form-group">
       <label>ශිෂ්‍යයාගේ නම:</label>
       <input type="text" id="studentName" name="studentName" required>
+    </div>
+
+    <div class="form-group">
+      <label>ශ්‍රේණිය (2027 වර්ෂයට):</label>
+      <select id="grade" name="grade" required>
+        <option value="" disabled selected>-- ශ්‍රේණිය තෝරන්න --</option>
+        <option value="06 ශ්‍රේණිය">06 ශ්‍රේණිය</option>
+        <option value="07 ශ්‍රේණිය">07 ශ්‍රේණිය</option>
+        <option value="08 ශ්‍රේණිය">08 ශ්‍රේණිය</option>
+        <option value="09 ශ්‍රේණිය">09 ශ්‍රේණිය</option>
+        <option value="10 ශ්‍රේණිය">10 ශ්‍රේණිය</option>
+        <option value="11 ශ්‍රේණිය">11 ශ්‍රේණිය</option>
+      </select>
     </div>
     
     <div class="form-group">
@@ -125,7 +156,7 @@
     
     <div class="form-group">
       <label>වට්ස්ඇප් දුරකථන අංකය (උදා: 0712345678):</label>
-      <input type="tel" id="whatsapp" name="whatsapp" placeholder="07X XXXXXXX" required>
+      <input type="tel" id="whatsapp" name="whatsapp" placeholder="07XXXXXXXX" required>
     </div>
     
     <button type="submit" id="submitBtn">ඇතුලත් කරන්න</button>
@@ -135,45 +166,68 @@
 </div>
 
 <script>
-  // Google Apps Script Web App URL එක මෙතැනට දමන්න
   const scriptURL = 'https://script.google.com/macros/s/AKfycbygdJ5lNRfsDE2ZD7ox_1FC6U0UMoRFqpaYcYPyfHGurnUcG45lHTqQjSpintLK4hbjiw/exec';
   
   const form = document.forms['studentForm'];
   const feedback = document.getElementById('feedback');
   const submitBtn = document.getElementById('submitBtn');
 
+  // පිටුව විවෘත කරන විටම කලින් තොරතුරු ඇතුලත් කර ඇත්දැයි පරීක්ෂා කිරීම
+  if (localStorage.getItem('studentFormSubmitted_2027') === 'true') {
+    disableFormAlreadySubmitted();
+  }
+
+  function disableFormAlreadySubmitted() {
+    const inputs = form.querySelectorAll('input, textarea, select, button');
+    inputs.forEach(input => input.disabled = true);
+    submitBtn.innerText = 'දැනටමත් ඇතුලත් කර ඇත';
+    feedback.className = 'error';
+    feedback.innerText = 'ඔබ දැනටමත් මෙම උපාංගයෙන් තොරතුරු ඇතුලත් කර ඇත. එක් අයෙකුට එක්වරකට වඩා තොරතුරු ඇතුලත් කළ නොහැක.';
+    feedback.style.display = 'block';
+  }
+
   form.addEventListener('submit', e => {
     e.preventDefault();
+
+    // නැවතත් පරීක්ෂා කිරීම
+    if (localStorage.getItem('studentFormSubmitted_2027') === 'true') {
+      disableFormAlreadySubmitted();
+      return;
+    }
+
     submitBtn.disabled = true;
     submitBtn.innerText = 'යවමින් පවතී...';
 
-    // Form එකේ තොරතුරු ලබාගැනීම
     const studentName = document.getElementById('studentName').value;
-    let phoneNum = document.getElementById('whatsapp').value.trim();
-
-    // දුරකථන අංකය ජාත්‍යන්තර ආකෘතියට (International Format) සකස් කිරීම
-    if(phoneNum.startsWith('0')) {
+    const grade = document.getElementById('grade').value;
+    
+    // දුරකථන අංකයේ හිස්තැන් සහ අනවශ්‍ය සලකුණු ඉවත් කර නිවැරදි ආකෘතියට සකස් කිරීම
+    let phoneNum = document.getElementById('whatsapp').value.replace(/\D/g, '');
+    if (phoneNum.startsWith('0')) {
       phoneNum = '94' + phoneNum.substring(1);
     }
 
     fetch(scriptURL, { method: 'POST', body: new FormData(form)})
       .then(response => {
-        feedback.className = 'success';
-        feedback.innerText = 'ඔබගේ තොරතුරු සාර්ථකව ඇතුලත් කරන ලදී! WhatsApp පණිවිඩය සූදානම් වේ...';
-        feedback.style.display = 'block';
+        // සාර්ථකව දත්ත යැවූ බව බ්‍රව්සරයේ සටහන් කිරීම
+        localStorage.setItem('studentFormSubmitted_2027', 'true');
 
-        // WhatsApp හරහා යැවීමට අවශ්‍ය පණිවිඩය සකස් කිරීම
-        const message = `ආයුබෝවන් ${studentName},\nඔබගේ තොරතුරු සාර්ථකව පද්ධතියට ඇතුලත් විය.\nස්තූතියි!`;
+        const message = `ආයුබෝවන් ${studentName},\nඔබගේ තොරතුරු (${grade}) සාර්ථකව පද්ධතියට ඇතුලත් විය.\nස්තූතියි!`;
         const whatsappURL = `https://wa.me/${phoneNum}?text=${encodeURIComponent(message)}`;
 
-        // තත්පර 1.5 කට පසු ස්වයංක්‍රීයව WhatsApp වෙත යොමු කිරීම
+        feedback.className = 'success';
+        feedback.innerHTML = `ඔබගේ තොරතුරු සාර්ථකව ඇතුලත් කරන ලදී!<br><a href="${whatsappURL}" target="_blank" class="wa-btn">WhatsApp පණිවිඩය යවන්න</a>`;
+        feedback.style.display = 'block';
+
+        // පෝරමය අක්‍රිය කිරීම
+        const inputs = form.querySelectorAll('input, textarea, select, button');
+        inputs.forEach(input => input.disabled = true);
+        submitBtn.innerText = 'ඇතුලත් කර අවසන්';
+
+        // ස්වයංක්‍රීයව WhatsApp විවෘත කිරීමට උත්සාහ කිරීම
         setTimeout(() => {
           window.open(whatsappURL, '_blank');
-        }, 1500);
-
-        form.reset();
-        submitBtn.disabled = false;
-        submitBtn.innerText = 'ඇතුලත් කරන්න';
+        }, 1200);
       })
       .catch(error => {
         feedback.className = 'error';
